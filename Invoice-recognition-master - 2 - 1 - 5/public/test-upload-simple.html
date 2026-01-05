@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简化上传测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .upload-area { border: 2px dashed #ccc; padding: 40px; text-align: center; margin: 20px 0; }
+        .result { margin: 20px 0; padding: 20px; background: #f5f5f5; }
+        button { padding: 10px 20px; margin: 10px; }
+    </style>
+</head>
+<body>
+    <h1>发票上传测试</h1>
+    
+    <div class="upload-area">
+        <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp" multiple>
+        <br><br>
+        <button onclick="testUpload()">测试上传</button>
+    </div>
+    
+    <div class="result" id="result"></div>
+    
+    <script>
+        async function testUpload() {
+            const fileInput = document.getElementById('fileInput');
+            const result = document.getElementById('result');
+            
+            if (fileInput.files.length === 0) {
+                result.innerHTML = '<p style="color: red;">请选择文件</p>';
+                return;
+            }
+            
+            result.innerHTML = '<p>正在上传...</p>';
+            
+            try {
+                // 1. 先检查是否已登录
+                const profileResponse = await fetch('/api/user/profile', {
+                    credentials: 'include'
+                });
+                
+                if (!profileResponse.ok) {
+                    result.innerHTML = '<p style="color: red;">未登录，请先访问 <a href="http://localhost:5002">主页</a> 登录</p>';
+                    return;
+                }
+                
+                const userInfo = await profileResponse.json();
+                result.innerHTML = `<p>已登录用户: ${userInfo.email}</p><p>开始上传...</p>`;
+                
+                // 2. 上传文件
+                const formData = new FormData();
+                for (let i = 0; i < fileInput.files.length; i++) {
+                    formData.append('files', fileInput.files[i]);
+                }
+                
+                const uploadResponse = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include'
+                });
+                
+                result.innerHTML += `<p>上传响应状态: ${uploadResponse.status}</p>`;
+                result.innerHTML += `<p>响应URL: ${uploadResponse.url}</p>`;
+                
+                if (uploadResponse.ok || uploadResponse.status === 302) {
+                    // 检查是否重定向到审核页面
+                    const redirectUrl = uploadResponse.url;
+                    const sessionIdMatch = redirectUrl.match(/\/review\/([a-f0-9-]+)/);
+                    
+                    if (sessionIdMatch) {
+                        const sessionId = sessionIdMatch[1];
+                        result.innerHTML += `<p style="color: green;">✅ 上传成功！SessionId: ${sessionId}</p>`;
+                        result.innerHTML += `<p><a href="/review/${sessionId}" target="_blank">查看审核页面</a></p>`;
+                        
+                        // 检查进度
+                        checkProgress(sessionId);
+                    } else {
+                        result.innerHTML += '<p style="color: orange;">上传完成，但未获取到SessionId</p>';
+                    }
+                } else {
+                    const errorText = await uploadResponse.text();
+                    result.innerHTML += `<p style="color: red;">❌ 上传失败: ${errorText}</p>`;
+                }
+                
+            } catch (error) {
+                result.innerHTML += `<p style="color: red;">❌ 错误: ${error.message}</p>`;
+            }
+        }
+        
+        async function checkProgress(sessionId) {
+            const result = document.getElementById('result');
+            
+            try {
+                const response = await fetch(`/api/progress/${sessionId}`, {
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    result.innerHTML += `<p>📊 处理进度: ${data.current}/${data.total} - ${data.status}</p>`;
+                    
+                    if (data.current < data.total) {
+                        setTimeout(() => checkProgress(sessionId), 1000);
+                    } else {
+                        result.innerHTML += '<p style="color: green;">🎉 处理完成！</p>';
+                    }
+                } else {
+                    result.innerHTML += `<p>进度查询失败: ${response.status}</p>`;
+                }
+            } catch (error) {
+                result.innerHTML += `<p>进度查询错误: ${error.message}</p>`;
+            }
+        }
+        
+        // 页面加载时检查登录状态
+        window.onload = async function() {
+            const result = document.getElementById('result');
+            
+            try {
+                const response = await fetch('/api/user/profile', {
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const userInfo = await response.json();
+                    result.innerHTML = `<p style="color: green;">✅ 已登录: ${userInfo.email}</p>`;
+                } else {
+                    result.innerHTML = '<p style="color: orange;">⚠️ 未登录，请先访问 <a href="http://localhost:5002">主页</a> 登录</p>';
+                }
+            } catch (error) {
+                result.innerHTML = `<p style="color: red;">❌ 检查登录状态失败: ${error.message}</p>`;
+            }
+        };
+    </script>
+</body>
+</html>

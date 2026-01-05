@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录注册 - 发票识别系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .auth-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .auth-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .tab-buttons {
+            display: flex;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #e9ecef;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .form-control {
+            border-radius: 12px;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-auth {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .btn-auth:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        .btn-auth:disabled {
+            transform: none;
+            opacity: 0.7;
+        }
+        .btn-secondary-auth {
+            background: #6c757d;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: white;
+            font-weight: 500;
+        }
+        .alert {
+            border-radius: 12px;
+            border: none;
+        }
+        .form-label {
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .step {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 10px;
+            font-weight: bold;
+            color: #6c757d;
+        }
+        .step.active {
+            background: #667eea;
+            color: white;
+        }
+        .step.completed {
+            background: #28a745;
+            color: white;
+        }
+        .verification-info {
+            background: #e3f2fd;
+            border-radius: 12px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        .code-input {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-header">
+            <h2>🧾 发票识别系统</h2>
+            <p class="text-muted">智能识别 · 自动分析 · 一键导出</p>
+        </div>
+
+        <!-- 标签页切换 -->
+        <div class="tab-buttons">
+            <button class="tab-btn active" onclick="switchTab('login')">密码登录</button>
+            <button class="tab-btn" onclick="switchTab('register')">邮箱注册</button>
+            <button class="tab-btn" onclick="switchTab('forgot')">忘记密码</button>
+        </div>
+
+        <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
+        <div id="successMessage" class="alert alert-success" style="display: none;"></div>
+
+        <!-- 密码登录 -->
+        <div id="loginTab" class="tab-content">
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label for="loginEmail" class="form-label">📧 邮箱地址</label>
+                    <input type="email" class="form-control" id="loginEmail" value="2217778082@qq.com" required>
+                </div>
+                <div class="mb-4">
+                    <label for="loginPassword" class="form-label">🔒 密码</label>
+                    <input type="password" class="form-control" id="loginPassword" value="test123456" required>
+                </div>
+                <button type="submit" class="btn btn-auth w-100" id="loginBtn">
+                    <span class="btn-text">🚀 登录系统</span>
+                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                </button>
+            </form>
+            <div class="text-center mt-3">
+                <small class="text-muted">
+                    没有账号？<a href="#" onclick="switchTab('register')" class="text-decoration-none">立即注册</a>
+                    <br>
+                    <a href="#" onclick="switchTab('forgot')" class="text-decoration-none">忘记密码？</a>
+                </small>
+            </div>
+        </div>
+
+        <!-- 邮箱注册 -->
+        <div id="registerTab" class="tab-content" style="display: none;">
+            <!-- 步骤指示器 -->
+            <div class="step-indicator">
+                <div class="step active" id="step1">1</div>
+                <div class="step" id="step2">2</div>
+                <div class="step" id="step3">3</div>
+            </div>
+
+            <!-- 步骤1: 输入邮箱 -->
+            <div id="emailStep">
+                <form id="emailForm">
+                    <div class="mb-3">
+                        <label for="registerEmail" class="form-label">📧 邮箱地址</label>
+                        <input type="email" class="form-control" id="registerEmail" placeholder="请输入您的邮箱" required>
+                    </div>
+                    <button type="submit" class="btn btn-auth w-100" id="sendCodeBtn">
+                        <span class="btn-text">📨 发送验证码</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 步骤2: 验证码 -->
+            <div id="codeStep" style="display: none;">
+                <div class="verification-info">
+                    <p class="mb-1">📧 验证码已发送至</p>
+                    <strong id="emailDisplay"></strong>
+                    <p class="mb-0 mt-1"><small class="text-muted">请检查您的邮箱（包括垃圾邮件文件夹）</small></p>
+                </div>
+                
+                <form id="codeForm">
+                    <div class="mb-3">
+                        <label for="verificationCode" class="form-label">🔢 验证码</label>
+                        <input type="text" class="form-control code-input" id="verificationCode" 
+                               placeholder="000000" maxlength="6" required>
+                    </div>
+                    <button type="submit" class="btn btn-auth w-100" id="verifyCodeBtn">
+                        <span class="btn-text">✅ 验证并继续</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <button class="btn btn-secondary-auth btn-sm" onclick="resendCode()">🔄 重新发送</button>
+                    <button class="btn btn-secondary-auth btn-sm ms-2" onclick="changeEmail()">✏️ 更换邮箱</button>
+                </div>
+            </div>
+
+            <!-- 步骤3: 设置密码 -->
+            <div id="passwordStep" style="display: none;">
+                <div class="verification-info">
+                    <p class="mb-1">🎉 邮箱验证成功！</p>
+                    <p class="mb-0"><small class="text-muted">请设置您的登录密码</small></p>
+                </div>
+                
+                <form id="passwordForm">
+                    <div class="mb-3">
+                        <label for="newPassword" class="form-label">🔒 设置密码</label>
+                        <input type="password" class="form-control" id="newPassword" 
+                               placeholder="请输入6位以上密码" minlength="6" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="confirmPassword" class="form-label">🔒 确认密码</label>
+                        <input type="password" class="form-control" id="confirmPassword" 
+                               placeholder="请再次输入密码" required>
+                    </div>
+                    <button type="submit" class="btn btn-auth w-100" id="setPasswordBtn">
+                        <span class="btn-text">🎯 完成注册</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="text-center mt-3">
+                <small class="text-muted">
+                    已有账号？<a href="#" onclick="switchTab('login')" class="text-decoration-none">立即登录</a>
+                </small>
+            </div>
+        </div>
+
+        <!-- 忘记密码 -->
+        <div id="forgotTab" class="tab-content" style="display: none;">
+            <!-- 步骤指示器 -->
+            <div class="step-indicator">
+                <div class="step active" id="forgotStep1">1</div>
+                <div class="step" id="forgotStep2">2</div>
+            </div>
+
+            <!-- 步骤1: 输入邮箱 -->
+            <div id="forgotEmailStep">
+                <div class="text-center mb-3">
+                    <h5>🔐 重置密码</h5>
+                    <p class="text-muted">输入您的邮箱地址，我们将发送重置链接</p>
+                </div>
+                
+                <form id="forgotEmailForm">
+                    <div class="mb-3">
+                        <label for="forgotEmail" class="form-label">📧 邮箱地址</label>
+                        <input type="email" class="form-control" id="forgotEmail" placeholder="请输入注册邮箱" required>
+                    </div>
+                    <button type="submit" class="btn btn-auth w-100" id="sendResetBtn">
+                        <span class="btn-text">📨 发送重置链接</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 步骤2: 发送成功 -->
+            <div id="forgotSuccessStep" style="display: none;">
+                <div class="verification-info">
+                    <div class="text-center">
+                        <div style="font-size: 48px; margin-bottom: 15px;">✅</div>
+                        <h5>重置链接已发送</h5>
+                        <p class="mb-1">重置链接已发送至</p>
+                        <strong id="forgotEmailDisplay"></strong>
+                        <p class="mb-0 mt-2"><small class="text-muted">请检查您的邮箱（包括垃圾邮件文件夹）</small></p>
+                        <p class="mb-0 mt-1"><small class="text-muted">链接有效期为30分钟</small></p>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <button class="btn btn-secondary-auth btn-sm" onclick="resendResetLink()">🔄 重新发送</button>
+                    <button class="btn btn-secondary-auth btn-sm ms-2" onclick="changeForgotEmail()">✏️ 更换邮箱</button>
+                </div>
+            </div>
+
+            <div class="text-center mt-3">
+                <small class="text-muted">
+                    记起密码了？<a href="#" onclick="switchTab('login')" class="text-decoration-none">立即登录</a>
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentEmail = '';
+        let verificationToken = '';
+
+        // 标签页切换
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.style.display = 'none');
+            
+            if (tab === 'login') {
+                document.querySelector('[onclick="switchTab(\'login\')"]').classList.add('active');
+                document.getElementById('loginTab').style.display = 'block';
+            } else if (tab === 'register') {
+                document.querySelector('[onclick="switchTab(\'register\')"]').classList.add('active');
+                document.getElementById('registerTab').style.display = 'block';
+                resetRegisterSteps();
+            } else if (tab === 'forgot') {
+                document.querySelector('[onclick="switchTab(\'forgot\')"]').classList.add('active');
+                document.getElementById('forgotTab').style.display = 'block';
+                resetForgotSteps();
+            }
+            hideMessages();
+        }
+
+        // 重置注册步骤
+        function resetRegisterSteps() {
+            document.getElementById('emailStep').style.display = 'block';
+            document.getElementById('codeStep').style.display = 'none';
+            document.getElementById('passwordStep').style.display = 'none';
+            
+            document.getElementById('step1').className = 'step active';
+            document.getElementById('step2').className = 'step';
+            document.getElementById('step3').className = 'step';
+        }
+
+        // 重置忘记密码步骤
+        function resetForgotSteps() {
+            document.getElementById('forgotEmailStep').style.display = 'block';
+            document.getElementById('forgotSuccessStep').style.display = 'none';
+            
+            document.getElementById('forgotStep1').className = 'step active';
+            document.getElementById('forgotStep2').className = 'step';
+        }
+
+        // 密码登录
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!email || !password) {
+                showError('请输入邮箱和密码');
+                return;
+            }
+            
+            setLoading('loginBtn', true);
+            hideMessages();
+            
+            try {
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.access_token) {
+                    showSuccess('✅ 登录成功！正在跳转...');
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url + '?token=' + data.access_token;
+                    }, 1500);
+                } else {
+                    showError('❌ ' + (data.message || data.error || '登录失败'));
+                }
+            } catch (error) {
+                showError('❌ 网络错误，请重试');
+            } finally {
+                setLoading('loginBtn', false);
+            }
+        });
+
+        // 发送验证码
+        document.getElementById('emailForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('registerEmail').value.trim();
+            if (!email) {
+                showError('请输入邮箱地址');
+                return;
+            }
+            
+            currentEmail = email;
+            setLoading('sendCodeBtn', true);
+            hideMessages();
+            
+            try {
+                const response = await fetch('/auth/pre-send-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showSuccess('✅ 验证码已发送到您的邮箱');
+                    showCodeStep();
+                } else {
+                    showError('❌ ' + (data.message || data.error || '发送失败'));
+                }
+            } catch (error) {
+                showError('❌ 网络错误，请重试');
+            } finally {
+                setLoading('sendCodeBtn', false);
+            }
+        });
+
+        // 验证码验证（只验证，不注册）
+        document.getElementById('codeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const code = document.getElementById('verificationCode').value.trim();
+            if (!code || code.length !== 6) {
+                showError('请输入6位验证码');
+                return;
+            }
+            
+            // 暂存验证码，进入密码设置步骤
+            verificationToken = code;
+            showSuccess('✅ 验证码格式正确！请设置密码');
+            showPasswordStep();
+        });
+
+        // 设置密码并完成注册
+        document.getElementById('passwordForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const password = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (password.length < 6) {
+                showError('密码长度至少6位');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showError('两次输入的密码不一致');
+                return;
+            }
+            
+            setLoading('setPasswordBtn', true);
+            hideMessages();
+            
+            try {
+                const response = await fetch('/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        email: currentEmail, 
+                        password,
+                        code: verificationToken // 使用之前保存的验证码
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.access_token) {
+                    showSuccess('🎉 注册成功！正在跳转...');
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url + '?token=' + data.access_token;
+                    }, 1500);
+                } else {
+                    showError('❌ ' + (data.message || data.error || '注册失败，请重新获取验证码'));
+                }
+            } catch (error) {
+                showError('❌ 网络错误，请重试');
+            } finally {
+                setLoading('setPasswordBtn', false);
+            }
+        });
+
+        // 忘记密码 - 发送重置链接
+        document.getElementById('forgotEmailForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('forgotEmail').value.trim();
+            if (!email) {
+                showError('请输入邮箱地址');
+                return;
+            }
+            
+            setLoading('sendResetBtn', true);
+            hideMessages();
+            
+            try {
+                const response = await fetch('/auth/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showSuccess('✅ 重置链接发送成功');
+                    showForgotSuccessStep(email);
+                } else {
+                    showError('❌ ' + (data.message || data.error || '发送失败'));
+                }
+            } catch (error) {
+                showError('❌ 网络错误，请重试');
+            } finally {
+                setLoading('sendResetBtn', false);
+            }
+        });
+
+        // 显示验证码步骤
+        function showCodeStep() {
+            document.getElementById('emailStep').style.display = 'none';
+            document.getElementById('codeStep').style.display = 'block';
+            document.getElementById('emailDisplay').textContent = currentEmail;
+            
+            document.getElementById('step1').className = 'step completed';
+            document.getElementById('step2').className = 'step active';
+            
+            document.getElementById('verificationCode').focus();
+        }
+
+        // 显示密码设置步骤
+        function showPasswordStep() {
+            document.getElementById('codeStep').style.display = 'none';
+            document.getElementById('passwordStep').style.display = 'block';
+            
+            document.getElementById('step2').className = 'step completed';
+            document.getElementById('step3').className = 'step active';
+            
+            document.getElementById('newPassword').focus();
+        }
+
+        // 重新发送验证码
+        function resendCode() {
+            document.getElementById('emailForm').dispatchEvent(new Event('submit'));
+        }
+
+        // 更换邮箱
+        function changeEmail() {
+            resetRegisterSteps();
+            document.getElementById('registerEmail').focus();
+        }
+
+        // 显示忘记密码成功步骤
+        function showForgotSuccessStep(email) {
+            document.getElementById('forgotEmailStep').style.display = 'none';
+            document.getElementById('forgotSuccessStep').style.display = 'block';
+            document.getElementById('forgotEmailDisplay').textContent = email;
+            
+            document.getElementById('forgotStep1').className = 'step completed';
+            document.getElementById('forgotStep2').className = 'step active';
+        }
+
+        // 重新发送重置链接
+        function resendResetLink() {
+            document.getElementById('forgotEmailForm').dispatchEvent(new Event('submit'));
+        }
+
+        // 更换忘记密码邮箱
+        function changeForgotEmail() {
+            resetForgotSteps();
+            document.getElementById('forgotEmail').focus();
+        }
+
+        // 工具函数
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorMessage').style.display = 'block';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            document.getElementById('successMessage').textContent = message;
+            document.getElementById('successMessage').style.display = 'block';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        function hideMessages() {
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        function setLoading(btnId, loading) {
+            const btn = document.getElementById(btnId);
+            const spinner = btn.querySelector('.spinner-border');
+            const text = btn.querySelector('.btn-text');
+            
+            if (loading) {
+                btn.disabled = true;
+                spinner.classList.remove('d-none');
+            } else {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        }
+
+        // 验证码输入格式化
+        document.getElementById('verificationCode').addEventListener('input', function(e) {
+            this.value = this.value.replace(/\D/g, '');
+        });
+    </script>
+</body>
+</html>

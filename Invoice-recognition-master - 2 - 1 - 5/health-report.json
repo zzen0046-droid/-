@@ -1,0 +1,96 @@
+{
+  "timestamp": "2026-01-05T05:35:59.841Z",
+  "healthScore": 100,
+  "duration": 196,
+  "results": {
+    "Node.js版本": {
+      "version": "v24.11.1",
+      "supported": true,
+      "major": 24
+    },
+    "环境变量": {
+      "DATABASE_URL": {
+        "configured": true,
+        "hasValue": true
+      },
+      "JWT_SECRET": {
+        "configured": true,
+        "hasValue": true
+      },
+      "AI_API_KEY": {
+        "configured": true,
+        "hasValue": true
+      },
+      "AI_API_URL": {
+        "configured": true,
+        "hasValue": true
+      },
+      "SESSION_SECRET": {
+        "configured": true,
+        "hasValue": true
+      }
+    },
+    "文件系统": {
+      "uploads": {
+        "exists": true,
+        "fileCount": 1
+      },
+      "output": {
+        "exists": true,
+        "fileCount": 1
+      },
+      "temp": {
+        "exists": true,
+        "fileCount": 1
+      },
+      "logs": {
+        "exists": true,
+        "fileCount": 4
+      }
+    },
+    "数据库": {
+      "status": "正常",
+      "userCount": 5,
+      "connected": true
+    },
+    "端口状态": {
+      "端口5002": {
+        "occupied": true,
+        "service": "主应用服务",
+        "status": "正常"
+      },
+      "端口5003": {
+        "occupied": true,
+        "service": "认证服务",
+        "status": "正常"
+      }
+    },
+    "认证服务": {
+      "status": "正常",
+      "data": {
+        "status": "ok",
+        "timestamp": "2026-01-05T05:35:59.809Z",
+        "service": "auth-service",
+        "version": "2.0.0"
+      }
+    },
+    "主应用服务": {
+      "status": "正常",
+      "data": {
+        "status": "ok",
+        "timestamp": "2026-01-05T05:35:59.812Z",
+        "service": "invoice-processor",
+        "version": "2.0.0"
+      }
+    },
+    "AI服务": {
+      "status": "配置正常",
+      "configured": true,
+      "endpoint": "newapi.runnto.com"
+    },
+    "磁盘空间": {
+      "availableGB": 127,
+      "sufficient": true
+    }
+  }
+}
