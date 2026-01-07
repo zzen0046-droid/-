@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>审核数据 - 发票自动识别系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding-top: 20px;
+        }
+        .review-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .invoice-item {
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #f8f9fa;
+        }
+        .invoice-item:hover {
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .navbar {
+            margin-bottom: 20px;
+        }
+        .btn-action {
+            margin-top: 20px;
+        }
+        .error-message {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="navbar navbar-expand-lg navbar-light bg-light rounded">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="/">发票自动识别系统</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/">上传发票</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/history">历史记录</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/logs">系统日志</a>
+                        </li>
+                    </ul>
+                    <div class="d-flex">
+                        <a href="/logout" class="btn btn-outline-danger btn-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-box-arrow-right me-1" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0v2z"/>
+                                <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/>
+                            </svg>
+                            退出登录
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="header">
+            <h2>审核提取的数据</h2>
+            <p class="text-muted">检查并修正GPT从发票中提取的信息</p>
+        </div>
+
+        <div class="review-container">
+            <div id="invoiceList">
+                {{#each results}}
+                <div class="invoice-item" data-index="{{@index}}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">发票 {{add @index 1}} - {{原文件名}}</h5>
+                        {{#if 置信度}}
+                        <div class="badge-container">
+                            {{#if (gt 置信度 80)}}
+                            <span class="badge bg-success">高置信度 {{置信度}}%</span>
+                            {{else if (gt 置信度 60)}}
+                            <span class="badge bg-warning">中等置信度 {{置信度}}%</span>
+                            {{else}}
+                            <span class="badge bg-danger">低置信度 {{置信度}}%</span>
+                            {{/if}}
+                        </div>
+                        {{/if}}
+                    </div>
+                    
+                    {{#if 校验警告}}
+                    <div class="alert alert-warning alert-sm mb-3">
+                        <strong>数据校验提醒：</strong>
+                        <ul class="mb-0">
+                            {{#each 校验警告}}
+                            <li>{{this}}</li>
+                            {{/each}}
+                        </ul>
+                    </div>
+                    {{/if}}
+                    
+                    {{#if 语义分析}}
+                    <div class="alert alert-info alert-sm mb-3">
+                        <strong>AI分析结果：</strong>
+                        {{#if 语义分析.scenario}}
+                        消费场景：{{语义分析.scenario.category}}
+                        {{#if 语义分析.scenario.subcategory}}({{语义分析.scenario.subcategory}}){{/if}}
+                        {{/if}}
+                        {{#if 语义分析.purpose}}
+                        | 消费目的：{{语义分析.purpose.type}}
+                        {{/if}}
+                        {{#if 语义分析.reimbursementCategory}}
+                        | 建议分类：{{语义分析.reimbursementCategory.primary}}
+                        {{/if}}
+                    </div>
+                    {{/if}}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="date{{@index}}" class="form-label">日期</label>
+                                <input type="text" class="form-control" id="date{{@index}}" name="date" value="{{日期}}" placeholder="格式：YYYY.MM.DD">
+                                <div class="error-message" id="date-error{{@index}}">请输入有效的日期格式（YYYY.MM.DD）</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="amount{{@index}}" class="form-label">金额（元）</label>
+                                <input type="text" class="form-control" id="amount{{@index}}" name="amount" value="{{金额}}" placeholder="例如：123.45">
+                                <div class="error-message" id="amount-error{{@index}}">请输入有效的金额数字</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="title{{@index}}" class="form-label">费用名称</label>
+                        <input type="text" class="form-control" id="title{{@index}}" name="title" value="{{费用名称}}" placeholder="例如：交通费、餐饮费等">
+                    </div>
+                    <div class="form-group">
+                        <label for="desc{{@index}}" class="form-label">摘要</label>
+                        <textarea class="form-control" id="desc{{@index}}" name="desc" rows="2" placeholder="商品或服务描述">{{摘要}}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">是否有正式发票</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="hasInvoice{{@index}}" id="hasInvoiceYes{{@index}}" value="有" {{#if (eq 是否有发票 "有")}}checked{{/if}}>
+                            <label class="form-check-label" for="hasInvoiceYes{{@index}}">
+                                有
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="hasInvoice{{@index}}" id="hasInvoiceNo{{@index}}" value="无" {{#unless (eq 是否有发票 "有")}}checked{{/unless}}>
+                            <label class="form-check-label" for="hasInvoiceNo{{@index}}">
+                                无
+                            </label>
+                        </div>
+                    </div>
+                    
+                    {{#if OCR文本}}
+                    <div class="mt-3">
+                        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#ocrText{{@index}}" aria-expanded="false">
+                            查看OCR识别文本
+                        </button>
+                        <div class="collapse mt-2" id="ocrText{{@index}}">
+                            <div class="card card-body">
+                                <small class="text-muted">{{OCR文本}}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {{/if}}
+                    
+                    <button type="button" class="btn btn-outline-danger btn-sm float-end remove-invoice" data-index="{{@index}}">删除</button>
+                </div>
+                {{/each}}
+            </div>
+
+            {{#if results}}
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-primary" id="addInvoiceBtn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-plus-circle me-1" viewBox="0 0 16 16">
+                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                        <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                    </svg>
+                    添加空白发票
+                </button>
+                <div>
+                    <button type="button" class="btn btn-success" id="saveBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check-circle me-1" viewBox="0 0 16 16">
+                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                            <path d="M10.97 4.97a.235.235 0 0 0-.02.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05z"/>
+                        </svg>
+                        保存并导出Excel
+                    </button>
+                </div>
+            </div>
+            {{else}}
+            <div class="alert alert-warning">
+                没有找到有效的发票数据。<a href="/" class="alert-link">返回上传页面</a>重新上传文件。
+            </div>
+            {{/if}}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const sessionId = "{{ session_id }}";
+        let invoiceResults = {{{ tojson results }}};
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 删除发票事件
+            document.querySelectorAll('.remove-invoice').forEach(button => {
+                button.addEventListener('click', function() {
+                    removeInvoice(parseInt(this.getAttribute('data-index')));
+                });
+            });
+
+            // 添加空白发票事件
+            const addInvoiceBtn = document.getElementById('addInvoiceBtn');
+            if (addInvoiceBtn) {
+                addInvoiceBtn.addEventListener('click', addEmptyInvoice);
+            }
+
+            // 保存并导出按钮事件
+            const saveBtn = document.getElementById('saveBtn');
+            if (saveBtn) {
+                saveBtn.addEventListener('click', saveAndExport);
+            }
+
+            // 添加表单验证事件
+            document.querySelectorAll('input[name="date"], input[name="amount"]').forEach(input => {
+                input.addEventListener('input', function() {
+                    validateInput(this);
+                });
+            });
+        });
+
+        function removeInvoice(index) {
+            if (confirm('确定要删除这条发票记录吗？')) {
+                invoiceResults.splice(index, 1);
+                updateUI();
+            }
+        }
+
+        function addEmptyInvoice() {
+            invoiceResults.push({
+                "日期": "",
+                "费用名称": "",
+                "摘要": "",
+                "金额": 0.0,
+                "是否有发票": "无",
+                "原文件名": "手动添加"
+            });
+            updateUI();
+        }
+
+        function updateUI() {
+            const invoiceList = document.getElementById('invoiceList');
+            invoiceList.innerHTML = '';
+
+            invoiceResults.forEach((result, index) => {
+                const invoiceItem = document.createElement('div');
+                invoiceItem.className = 'invoice-item';
+                invoiceItem.setAttribute('data-index', index);
+
+                invoiceItem.innerHTML = `
+                    <h5 class="mb-3">发票 ${index + 1} - ${result.原文件名 || '手动添加'}</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="date${index}" class="form-label">日期</label>
+                                <input type="text" class="form-control" id="date${index}" name="date" value="${result.日期 || ''}" placeholder="格式：YYYY.MM.DD">
+                                <div class="error-message" id="date-error${index}">请输入有效的日期格式（YYYY.MM.DD）</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="amount${index}" class="form-label">金额（元）</label>
+                                <input type="text" class="form-control" id="amount${index}" name="amount" value="${result.金额 || 0}" placeholder="例如：123.45">
+                                <div class="error-message" id="amount-error${index}">请输入有效的金额数字</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="title${index}" class="form-label">费用名称</label>
+                        <input type="text" class="form-control" id="title${index}" name="title" value="${result.费用名称 || ''}" placeholder="例如：交通费、餐饮费等">
+                    </div>
+                    <div class="form-group">
+                        <label for="desc${index}" class="form-label">摘要</label>
+                        <textarea class="form-control" id="desc${index}" name="desc" rows="2" placeholder="商品或服务描述">${result.摘要 || ''}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">是否有正式发票</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="hasInvoice${index}" id="hasInvoiceYes${index}" value="有" ${result.是否有发票 === "有" ? 'checked' : ''}>
+                            <label class="form-check-label" for="hasInvoiceYes${index}">
+                                有
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="hasInvoice${index}" id="hasInvoiceNo${index}" value="无" ${result.是否有发票 !== "有" ? 'checked' : ''}>
+                            <label class="form-check-label" for="hasInvoiceNo${index}">
+                                无
+                            </label>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline-danger btn-sm float-end remove-invoice" data-index="${index}">删除</button>
+                `;
+
+                invoiceList.appendChild(invoiceItem);
+            });
+
+            // 重新绑定事件
+            document.querySelectorAll('.remove-invoice').forEach(button => {
+                button.addEventListener('click', function() {
+                    removeInvoice(parseInt(this.getAttribute('data-index')));
+                });
+            });
+
+            document.querySelectorAll('input[name="date"], input[name="amount"]').forEach(input => {
+                input.addEventListener('input', function() {
+                    validateInput(this);
+                });
+            });
+        }
+
+        function validateInput(input) {
+            const index = input.id.replace(/[^\d]/g, '');
+            const type = input.name;
+
+            if (type === 'date') {
+                const datePattern = /^\d{4}\.\d{1,2}\.\d{1,2}$/;
+                const errorElement = document.getElementById(`date-error${index}`);
+
+                if (!datePattern.test(input.value) && input.value.trim() !== '') {
+                    errorElement.style.display = 'block';
+                    input.classList.add('is-invalid');
+                    return false;
+                } else {
+                    errorElement.style.display = 'none';
+                    input.classList.remove('is-invalid');
+                    return true;
+                }
+            } else if (type === 'amount') {
+                const amountPattern = /^-?\d+(\.\d{1,2})?$/;
+                const errorElement = document.getElementById(`amount-error${index}`);
+
+                if (!amountPattern.test(input.value) && input.value.trim() !== '') {
+                    errorElement.style.display = 'block';
+                    input.classList.add('is-invalid');
+                    return false;
+                } else {
+                    errorElement.style.display = 'none';
+                    input.classList.remove('is-invalid');
+                    return true;
+                }
+            }
+
+            return true;
+        }
+
+        function validateAllInputs() {
+            let isValid = true;
+
+            document.querySelectorAll('input[name="date"], input[name="amount"]').forEach(input => {
+                if (!validateInput(input)) {
+                    isValid = false;
+                }
+            });
+
+            return isValid;
+        }
+
+        function collectFormData() {
+            const updatedResults = [];
+
+            document.querySelectorAll('.invoice-item').forEach((item, index) => {
+                const originalIndex = parseInt(item.getAttribute('data-index'));
+                const originalData = invoiceResults[originalIndex] || {};
+
+                const date = document.getElementById(`date${originalIndex}`).value;
+                const amount = parseFloat(document.getElementById(`amount${originalIndex}`).value) || 0;
+                const title = document.getElementById(`title${originalIndex}`).value;
+                const desc = document.getElementById(`desc${originalIndex}`).value;
+                const hasInvoiceYes = document.getElementById(`hasInvoiceYes${originalIndex}`);
+                const hasInvoice = hasInvoiceYes && hasInvoiceYes.checked ? "有" : "无";
+
+                updatedResults.push({
+                    "日期": date,
+                    "费用名称": title,
+                    "摘要": desc,
+                    "金额": amount,
+                    "是否有发票": hasInvoice,
+                    "原文件名": originalData.原文件名 || "手动添加"
+                });
+            });
+
+            return updatedResults;
+        }
+
+        function saveAndExport() {
+            if (!validateAllInputs()) {
+                alert('表单中存在错误，请修正后再提交');
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveBtn');
+            const originalBtnText = saveBtn.innerHTML;
+            saveBtn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> 处理中...`;
+            saveBtn.disabled = true;
+
+            const updatedResults = collectFormData();
+
+            // 保存数据 - 增强版认证
+            const saveRequest = {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include', // 包含认证cookie
+                body: JSON.stringify({
+                    session_id: sessionId,
+                    results: updatedResults
+                })
+            };
+
+            // 尝试从URL参数获取token（如果有的话）
+            const urlParams = new URLSearchParams(window.location.search);
+            const token = urlParams.get('token');
+            if (token) {
+                saveRequest.headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            fetch('/api/update', saveRequest)
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(errorData => {
+                        throw new Error(errorData.error || errorData.message || `HTTP ${response.status}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // 导出Excel
+                    const exportUrl = `/api/export/${sessionId}`;
+                    if (token) {
+                        window.location.href = `${exportUrl}?token=${token}`;
+                    } else {
+                        window.location.href = exportUrl;
+                    }
+                } else {
+                    alert('保存失败: ' + (data.error || '未知错误'));
+                    saveBtn.innerHTML = originalBtnText;
+                    saveBtn.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('保存错误详情:', error);
+                alert('保存失败: ' + error.message);
+                saveBtn.innerHTML = originalBtnText;
+                saveBtn.disabled = false;
+            });
+        }
+
+        // 日期格式验证函数
+        function validateDate(dateString) {
+            const regex = /^\d{4}\.\d{1,2}\.\d{1,2}$/;
+            if (!regex.test(dateString)) return false;
+
+            const parts = dateString.split('.');
+            const year = parseInt(parts[0]);
+            const month = parseInt(parts[1]);
+            const day = parseInt(parts[2]);
+
+            if (year < 1900 || year > 2100) return false;
+            if (month < 1 || month > 12) return false;
+            if (day < 1 || day > 31) return false;
+
+            return true;
+        }
+
+        // 验证所有输入
+        function validateInputs() {
+            let isValid = true;
+            const invoiceItems = document.querySelectorAll('.invoice-item');
+
+            invoiceItems.forEach((item, index) => {
+                // 日期验证
+                const dateInput = document.getElementById(`date${index}`);
+                const dateError = document.getElementById(`date-error${index}`);
+                if (!validateDate(dateInput.value)) {
+                    dateError.style.display = 'block';
+                    isValid = false;
+                } else {
+                    dateError.style.display = 'none';
+                }
+
+                // 金额验证
+                const amountInput = document.getElementById(`amount${index}`);
+                const amountError = document.getElementById(`amount-error${index}`);
+                if (!/^\d+(\.\d{0,2})?$/.test(amountInput.value)) {
+                    amountError.style.display = 'block';
+                    isValid = false;
+                } else {
+                    amountError.style.display = 'none';
+                }
+            });
+
+            return isValid;
+        }
+    </script>
+</body>
+</html>

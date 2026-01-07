@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单登录测试</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+        }
+        .btn-custom {
+            border-radius: 12px;
+            padding: 12px 20px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2 class="text-center mb-4">🧾 登录测试</h2>
+        
+        <div id="messages" class="alert" style="display: none;"></div>
+        
+        <!-- 普通登录 -->
+        <form id="simpleLoginForm">
+            <div class="mb-3">
+                <label class="form-label">邮箱</label>
+                <input type="email" class="form-control" id="email" value="2217778082@qq.com" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">密码</label>
+                <input type="password" class="form-control" id="password" value="test123456" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 btn-custom" id="loginBtn">
+                普通登录
+            </button>
+        </form>
+        
+        <hr class="my-4">
+        
+        <!-- Google登录 -->
+        <button type="button" class="btn btn-danger w-100 btn-custom" id="googleBtn">
+            Google 登录
+        </button>
+        
+        <!-- 调试信息 -->
+        <div class="mt-4">
+            <button type="button" class="btn btn-info btn-sm" onclick="showDebugInfo()">
+                显示调试信息
+            </button>
+            <div id="debugInfo" class="mt-2" style="display: none;">
+                <small class="text-muted">
+                    <div>页面加载: <span id="pageLoaded">否</span></div>
+                    <div>Google SDK: <span id="googleSDK">未加载</span></div>
+                    <div>表单元素: <span id="formElements">检查中...</span></div>
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        console.log('脚本开始执行');
+        
+        // 显示消息
+        function showMessage(message, type = 'info') {
+            const msgDiv = document.getElementById('messages');
+            msgDiv.className = `alert alert-${type}`;
+            msgDiv.textContent = message;
+            msgDiv.style.display = 'block';
+            console.log(`消息 [${type}]:`, message);
+        }
+        
+        // 普通登录
+        document.getElementById('simpleLoginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            console.log('普通登录表单提交');
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            console.log('登录信息:', { email, passwordLength: password.length });
+            
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.textContent = '登录中...';
+            
+            showMessage('正在登录...', 'info');
+            
+            try {
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ email, password })
+                });
+                
+                console.log('响应状态:', response.status);
+                const data = await response.json();
+                console.log('响应数据:', data);
+                
+                if (response.ok && (data.success || data.token)) {
+                    showMessage('登录成功！正在跳转...', 'success');
+                    setTimeout(() => {
+                        window.location.href = data.redirectUrl || 'http://localhost:5002';
+                    }, 1500);
+                } else {
+                    showMessage('登录失败: ' + (data.message || data.error || '未知错误'), 'danger');
+                }
+            } catch (error) {
+                console.error('登录错误:', error);
+                showMessage('网络错误: ' + error.message, 'danger');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '普通登录';
+            }
+        });
+        
+        // Google登录
+        document.getElementById('googleBtn').addEventListener('click', async function() {
+            console.log('Google登录按钮点击');
+            showMessage('Google登录功能开发中...', 'warning');
+            
+            // 检查Google SDK
+            if (typeof google !== 'undefined' && google.accounts) {
+                console.log('Google SDK 可用');
+                showMessage('Google SDK 已加载，正在初始化...', 'info');
+                
+                try {
+                    google.accounts.id.initialize({
+                        client_id: '589951783868-hgtoelo0r574vp71ut7t2kjbe06th5l3.apps.googleusercontent.com',
+                        callback: handleGoogleResponse
+                    });
+                    
+                    google.accounts.id.prompt();
+                } catch (error) {
+                    console.error('Google登录错误:', error);
+                    showMessage('Google登录初始化失败: ' + error.message, 'danger');
+                }
+            } else {
+                console.log('Google SDK 未加载');
+                showMessage('Google SDK 未加载，请刷新页面重试', 'warning');
+            }
+        });
+        
+        // Google登录回调
+        function handleGoogleResponse(response) {
+            console.log('Google登录响应:', response);
+            showMessage('收到Google登录响应，正在处理...', 'info');
+            
+            if (response.credential) {
+                // 发送到后端
+                fetch('/auth/oauth/google', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ idToken: response.credential })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    console.log('后端响应:', data);
+                    if (data.success) {
+                        showMessage('Google登录成功！正在跳转...', 'success');
+                        setTimeout(() => {
+                            window.location.href = data.data.redirectUrl || 'http://localhost:5002';
+                        }, 1500);
+                    } else {
+                        showMessage('Google登录失败: ' + data.message, 'danger');
+                    }
+                })
+                .catch(error => {
+                    console.error('后端请求错误:', error);
+                    showMessage('Google登录请求失败: ' + error.message, 'danger');
+                });
+            }
+        }
+        
+        // 调试信息
+        function showDebugInfo() {
+            const debugDiv = document.getElementById('debugInfo');
+            debugDiv.style.display = debugDiv.style.display === 'none' ? 'block' : 'none';
+            
+            // 更新调试信息
+            document.getElementById('pageLoaded').textContent = '是';
+            document.getElementById('googleSDK').textContent = 
+                typeof google !== 'undefined' ? '已加载' : '未加载';
+            
+            const form = document.getElementById('simpleLoginForm');
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            
+            document.getElementById('formElements').textContent = 
+                (form && emailInput && passwordInput) ? '正常' : '异常';
+        }
+        
+        // 页面加载完成
+        window.addEventListener('load', function() {
+            console.log('页面加载完成');
+            showMessage('页面加载完成，正在初始化...', 'info');
+            
+            // 加载Google SDK
+            if (!document.querySelector('script[src*="accounts.google.com"]')) {
+                console.log('开始加载Google SDK');
+                const script = document.createElement('script');
+                script.src = 'https://accounts.google.com/gsi/client';
+                script.async = true;
+                script.onload = function() {
+                    console.log('Google SDK 加载成功');
+                    showMessage('Google SDK 加载成功', 'success');
+                };
+                script.onerror = function() {
+                    console.error('Google SDK 加载失败');
+                    showMessage('Google SDK 加载失败', 'danger');
+                };
+                document.head.appendChild(script);
+            }
+            
+            setTimeout(() => {
+                showMessage('系统就绪，可以开始测试', 'success');
+            }, 2000);
+        });
+        
+        console.log('脚本执行完成');
+    </script>
+</body>
+</html>

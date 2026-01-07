@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发票自动识别系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding-top: 20px;
+        }
+        .upload-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-top: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .drag-area {
+            border: 2px dashed #ced4da;
+            border-radius: 5px;
+            padding: 50px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .drag-area:hover {
+            border-color: #6c757d;
+            background-color: #f8f9fa;
+        }
+        .drag-area.active {
+            border-color: #0d6efd;
+            background-color: #e9f0fe;
+        }
+        .file-list {
+            margin-top: 20px;
+        }
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            margin-bottom: 8px;
+        }
+        .navbar {
+            margin-bottom: 20px;
+        }
+        #fileInput {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="navbar navbar-expand-lg navbar-light bg-light rounded">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="/">发票自动识别系统</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link active" aria-current="page" href="/">上传发票</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/history">历史记录</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/logs">系统日志</a>
+                        </li>
+                    </ul>
+                    <!-- 用户信息和退出登录 -->
+                    <ul class="navbar-nav">
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-circle me-1" viewBox="0 0 16 16">
+                                    <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+                                    <path fill-rule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/>
+                                </svg>
+                                <span id="userEmail">加载中...</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><h6 class="dropdown-header">用户信息</h6></li>
+                                <li><span class="dropdown-item-text small text-muted" id="userInfo">加载中...</span></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" onclick="showUserSettings()">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-gear me-2" viewBox="0 0 16 16">
+                                        <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/>
+                                        <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z"/>
+                                    </svg>
+                                    用户设置
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="#" onclick="logout()">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-box-arrow-right me-2" viewBox="0 0 16 16">
+                                        <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0v2z"/>
+                                        <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/>
+                                    </svg>
+                                    退出登录
+                                </a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <div class="header">
+            <h1>发票自动识别系统</h1>
+            <p class="text-muted">上传发票或收据图片，自动提取信息并生成报销明细表</p>
+        </div>
+
+        <div class="upload-container">
+            <form id="uploadForm" action="/api/upload" method="post" enctype="multipart/form-data">
+                <div class="drag-area" id="dragArea">
+                    <div>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" fill="currentColor" class="bi bi-cloud-arrow-up text-primary mb-3" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M7.646 5.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 6.707V10.5a.5.5 0 0 1-1 0V6.707L6.354 7.854a.5.5 0 1 1-.708-.708l2-2z"/>
+                            <path d="M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773 16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383zm.653.757c-.757.653-1.153 1.44-1.153 2.056v.448l-.445.049C2.064 6.805 1 7.952 1 9.318 1 10.785 2.23 12 3.781 12h8.906C13.98 12 15 10.988 15 9.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 4.825 10.328 3 8 3a4.53 4.53 0 0 0-2.941 1.1z"/>
+                        </svg>
+                        <h5>拖拽文件到这里或点击上传</h5>
+                        <p class="text-muted">支持的文件格式：PDF, PNG, JPG, JPEG, WEBP</p>
+                        <button type="button" class="btn btn-primary" id="browseBtn">选择文件</button>
+                    </div>
+                </div>
+                <input type="file" name="files" id="fileInput" multiple accept=".pdf,.png,.jpg,.jpeg,.webp">
+
+                <div class="file-list" id="fileList"></div>
+
+                <div class="mb-3">
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-upload me-1" viewBox="0 0 16 16">
+                            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                            <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
+                        </svg>
+                        开始上传
+                    </button>
+                </div>
+
+                <!-- 进度显示区域 -->
+                <div id="progressArea" style="display: none;">
+                    <div class="card mt-4">
+                        <div class="card-body">
+                            <h5 class="card-title">处理进度</h5>
+                            <div class="progress mb-3">
+                                <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" style="width: 0%"></div>
+                            </div>
+                            <p id="progressStatus" class="card-text">准备处理文件...</p>
+                            <p id="progressDetail" class="card-text text-muted small"></p>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 用户认证相关功能
+        const AUTH_BASE_URL = 'http://localhost:5003';
+        
+        // 页面加载时获取用户信息
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            
+            // 原有的文件上传功能代码...
+        const fileInput = document.getElementById('fileInput');
+        const browseBtn = document.getElementById('browseBtn');
+        const fileList = document.getElementById('fileList');
+            const submitBtn = document.getElementById('submitBtn');
+
+        // 点击选择文件按钮
+            browseBtn.addEventListener('click', function() {
+            fileInput.click();
+        });
+
+            // 选择文件后更新显示
+            fileInput.addEventListener('change', function() {
+            updateFileList();
+        });
+
+            // 更新文件列表显示
+        function updateFileList() {
+            fileList.innerHTML = '';
+                submitBtn.disabled = fileInput.files.length === 0;
+
+                if (fileInput.files.length > 0) {
+                    Array.from(fileInput.files).forEach((file, index) => {
+                        const item = document.createElement('div');
+                        item.className = 'file-item';
+
+                        const fileIcon = getFileIcon(file.name);
+                        item.innerHTML = `
+                            <div>
+                                ${fileIcon}
+                                <span class="ms-2">${file.name}</span>
+                            </div>
+                            <span class="badge bg-primary rounded-pill">${formatFileSize(file.size)}</span>
+                        `;
+
+                        fileList.appendChild(item);
+                    });
+                }
+            }
+
+            // 处理表单提交
+            document.getElementById('uploadForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                if (fileInput.files.length === 0) {
+                    alert('请选择至少一个文件上传');
+                    return false;
+                }
+
+                console.log('开始上传文件...');
+                
+                // 显示进度区域
+                document.getElementById('progressArea').style.display = 'block';
+                document.getElementById('submitBtn').disabled = true;
+
+                // 提交表单
+                const formData = new FormData(this);
+                
+                console.log('发送上传请求到 /api/upload');
+
+                fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include'  // 包含认证信息
+                })
+                .then(response => {
+                    console.log('上传响应状态:', response.status);
+                    console.log('响应URL:', response.url);
+                    
+                    if (!response.ok) {
+                        // 处理错误响应
+                        return response.json().then(errorData => {
+                            throw new Error(errorData.message || `HTTP ${response.status}`);
+                        });
+                    }
+                    
+                    // 获取重定向URL
+                    const redirectUrl = response.url;
+                    console.log('完整重定向URL:', redirectUrl);
+                    
+                    // 修复sessionId正则表达式，支持更多字符
+                    const sessionIdMatch = redirectUrl.match(/\/review\/([a-zA-Z0-9_-]+)/);
+
+                    if (sessionIdMatch && sessionIdMatch[1]) {
+                        const sessionId = sessionIdMatch[1];
+                        console.log('获取到sessionId:', sessionId);
+                        checkProgress(sessionId);
+                    } else {
+                        console.log('未匹配到sessionId，直接重定向到:', redirectUrl);
+                        window.location.href = redirectUrl;
+                    }
+                })
+                .catch(error => {
+                    console.error('上传错误:', error);
+                    alert('上传失败: ' + error.message + '\n请检查登录状态并重试');
+                    document.getElementById('submitBtn').disabled = false;
+                    document.getElementById('progressArea').style.display = 'none';
+                });
+            });
+
+            // 检查进度
+            function checkProgress(sessionId) {
+                fetch(`/api/progress/${sessionId}`, {
+                    credentials: 'include'  // 包含认证信息
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.error) {
+                            console.error('错误:', data.error);
+                            window.location.href = '/';
+                            return;
+                        }
+
+                        const progressBar = document.getElementById('progressBar');
+                        const progressStatus = document.getElementById('progressStatus');
+                        const progressDetail = document.getElementById('progressDetail');
+
+                        if (data.total > 0) {
+                            // 计算百分比进度 - 每个文件处理进度为 (当前文件索引 / 总文件数) * 100%
+                            const percent = Math.round((data.current / data.total) * 100);
+
+                            console.log(`处理进度: ${data.current}/${data.total} (${percent}%)`);
+
+                            // 动画过渡效果更新进度条
+                            progressBar.style.transition = 'width 0.3s ease-in-out';
+                            progressBar.style.width = `${percent}%`;
+                            progressBar.setAttribute('aria-valuenow', percent);
+
+                            // 设置进度条颜色
+                            if (percent < 30) {
+                                progressBar.className = 'progress-bar progress-bar-striped progress-bar-animated bg-info';
+                            } else if (percent < 70) {
+                                progressBar.className = 'progress-bar progress-bar-striped progress-bar-animated bg-primary';
+                            } else if (percent < 100) {
+                                progressBar.className = 'progress-bar progress-bar-striped progress-bar-animated bg-warning';
+                            } else {
+                                progressBar.className = 'progress-bar progress-bar-striped progress-bar-animated bg-success';
+                            }
+
+                            // 更新状态文本
+                            progressStatus.textContent = data.status || '处理中...';
+
+                            // 显示详细进度信息
+                            if (data.detail) {
+                                progressDetail.textContent = data.detail;
+                            }
+
+                            // 如果处理完成，跳转到审核页面
+                            if (data.current >= data.total && data.status && data.status.includes('完成')) {
+                                progressBar.classList.remove('progress-bar-animated');
+                                // 显示完成状态2秒后跳转
+                                setTimeout(() => {
+                                    window.location.href = `/review/${sessionId}`;
+                                }, 2000);
+                            } else {
+                                // 继续轮询 - 每秒检查一次进度
+                                setTimeout(() => checkProgress(sessionId), 500);
+                            }
+                        } else {
+                            // 如果没有文件，直接跳转
+                            window.location.href = `/review/${sessionId}`;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('错误:', error);
+                        // 出错时跳转到主页
+                        window.location.href = '/';
+                    });
+            }
+
+            // 获取文件图标
+            function getFileIcon(filename) {
+                const ext = filename.split('.').pop().toLowerCase();
+                let iconClass = 'bi-file-earmark';
+
+                if (['pdf'].includes(ext)) {
+                    iconClass = 'bi-file-earmark-pdf';
+                } else if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+                    iconClass = 'bi-file-earmark-image';
+                }
+
+                return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi ${iconClass}" viewBox="0 0 16 16">
+                    <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2zM9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5v2z"/>
+                    ${ext === 'pdf' ? '<path d="M4.603 14.087a.81.81 0 0 1-.438-.42c-.195-.388-.13-.776.08-1.102.198-.307.526-.568.897-.787a7.68 7.68 0 0 1 1.482-.645 19.697 19.697 0 0 0 1.062-2.227 7.269 7.269 0 0 1-.43-1.295c-.086-.4-.119-.796-.046-1.136.075-.354.274-.672.65-.823.192-.077.4-.12.602-.077a.7.7 0 0 1 .477.365c.088.164.12.356.127.538.007.188-.012.396-.047.614-.084.51-.27 1.134-.52 1.794a10.954 10.954 0 0 0 .98 1.686 5.753 5.753 0 0 1 1.334.05c.364.066.734.195.96.465.12.144.193.32.2.518.007.192-.047.382-.138.563a1.04 1.04 0 0 1-.354.416.856.856 0 0 1-.51.138c-.331-.014-.654-.196-.933-.417a5.712 5.712 0 0 1-.911-.95 11.651 11.651 0 0 0-1.997.406 11.307 11.307 0 0 1-1.02 1.51c-.292.35-.609.656-.927.787a.793.793 0 0 1-.58.029zm1.379-1.901c-.166.076-.32.156-.459.238-.328.194-.541.383-.647.547-.094.145-.096.25-.04.361.01.022.02.036.026.044a.266.266 0 0 0 .035-.012c.137-.056.355-.235.635-.572a8.18 8.18 0 0 0 .45-.606zm1.64-1.33a12.71 12.71 0 0 1 1.01-.193 11.744 11.744 0 0 1-.51-.858 20.801 20.801 0 0 1-.5 1.05zm2.446.45c.15.163.296.3.435.41.24.19.407.253.498.256a.107.107 0 0 0 .07-.015.307.307 0 0 0 .094-.125.436.436 0 0 0 .059-.2.095.095 0 0 0-.026-.063c-.052-.062-.2-.152-.518-.209a3.876 3.876 0 0 0-.612-.053zM8.078 7.8a6.7 6.7 0 0 0 .2-.828c.031-.188.043-.343.038-.465a.613.613 0 0 0-.032-.198.517.517 0 0 0-.145.04c-.087.035-.158.106-.196.283-.04.192-.03.469.046.822.024.111.054.227.09.346z"/>' : ''}
+                    ${['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext) ? '<path id="path1" d="M6.502 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/><path d="M14 14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5L14 4.5V14zm-4-2V6a1 1 0 0 0-1-1H1v8h9a1 1 0 0 0 1-1z"/>' : ''}
+                </svg>`;
+            }
+
+            // 格式化文件大小
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            // 拖放功能
+            const dragArea = document.getElementById('dragArea');
+
+            // 拖动进入区域
+            dragArea.addEventListener('dragenter', function(e) {
+                e.preventDefault();
+                this.classList.add('active');
+            });
+
+            // 拖动在区域上方
+            dragArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('active');
+            });
+
+            // 拖动离开区域
+            dragArea.addEventListener('dragleave', function() {
+                this.classList.remove('active');
+            });
+
+            // 拖放文件
+            dragArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('active');
+
+                fileInput.files = e.dataTransfer.files;
+                updateFileList();
+            });
+        });
+        
+        // 用户认证相关功能
+        async function loadUserInfo() {
+            try {
+                // 使用主应用的API端点获取用户信息
+                const response = await fetch('/api/user/profile', {
+                    credentials: 'include' // 包含session cookie
+                });
+                
+                if (response.ok) {
+                    const userData = await response.json();
+                    displayUserInfo(userData);
+                } else {
+                    // 未登录或session过期，重定向到登录页面
+                    window.location.href = '/login';
+                }
+            } catch (error) {
+                console.error('获取用户信息失败:', error);
+                // 网络错误，重定向到登录页面
+                window.location.href = '/login';
+            }
+        }
+        
+        function displayUserInfo(userData) {
+            const userEmail = document.getElementById('userEmail');
+            const userInfo = document.getElementById('userInfo');
+            
+            // 显示用户邮箱
+            userEmail.textContent = userData.email;
+            
+            // 显示用户详细信息
+            const joinDate = new Date(userData.createdAt).toLocaleDateString('zh-CN');
+            const sessionCount = userData.sessionCount || 0;
+            
+            userInfo.innerHTML = `
+                <div><strong>姓名:</strong> ${userData.name || '未设置'}</div>
+                <div><strong>注册时间:</strong> ${joinDate}</div>
+                <div><strong>处理会话:</strong> ${sessionCount} 次</div>
+            `;
+        }
+        
+        function showUserSettings() {
+            alert('用户设置功能开发中...');
+            // TODO: 实现用户设置页面
+        }
+        
+        function logout() {
+            if (confirm('确定要退出登录吗？')) {
+                // 重定向到登出页面
+                window.location.href = '/logout';
+            }
+        }
+    </script>
+</body>
+</html>

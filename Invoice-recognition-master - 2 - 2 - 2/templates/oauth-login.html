@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第三方登录 - 发票识别系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Google Sign-In SDK -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <!-- Apple Sign-In SDK -->
+    <script type="text/javascript" src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/zh_CN/appleid.auth.js"></script>
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .auth-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .auth-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .oauth-buttons .btn {
+            border-radius: 12px;
+            padding: 15px 20px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        .oauth-buttons .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .oauth-buttons .btn:disabled {
+            transform: none;
+            opacity: 0.7;
+        }
+        .btn-google {
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            color: #333;
+        }
+        .btn-google:hover {
+            background: #f8f9fa;
+            border-color: #4285f4;
+        }
+        .btn-apple {
+            background: #000;
+            border: 2px solid #000;
+            color: #fff;
+        }
+        .btn-apple:hover {
+            background: #333;
+            color: #fff;
+        }
+        .divider {
+            text-align: center;
+            margin: 25px 0;
+            position: relative;
+        }
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #e0e0e0;
+        }
+        .divider span {
+            background: white;
+            padding: 0 15px;
+            color: #666;
+            font-size: 14px;
+        }
+        .alert {
+            border-radius: 12px;
+            border: none;
+            margin-bottom: 20px;
+        }
+        .back-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .back-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+        /* 隐藏Google默认按钮 */
+        #g_id_onload {
+            display: none;
+        }
+        .g_id_signin {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-header">
+            <h2>🧾 发票识别系统</h2>
+            <p class="text-muted">选择登录方式</p>
+        </div>
+
+        <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
+        <div id="successMessage" class="alert alert-success" style="display: none;"></div>
+
+        <!-- OAuth登录按钮 -->
+        <div class="oauth-buttons">
+            <button type="button" class="btn btn-google w-100" id="googleLoginBtn">
+                <svg width="20" height="20" viewBox="0 0 24 24" class="me-3">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                使用 Google 账号登录
+            </button>
+            
+            <button type="button" class="btn btn-apple w-100" id="appleLoginBtn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="me-3">
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+                </svg>
+                使用 Apple ID 登录
+            </button>
+        </div>
+
+        <div class="divider">
+            <span>或</span>
+        </div>
+
+        <div class="back-link">
+            <a href="/login">← 返回邮箱密码登录</a>
+        </div>
+    </div>
+
+    <!-- Google Sign-In 配置 -->
+    <div id="g_id_onload"
+         data-client_id="YOUR_GOOGLE_CLIENT_ID"
+         data-callback="handleGoogleCredentialResponse"
+         data-auto_prompt="false">
+    </div>
+
+    <script>
+        // 配置信息 - 需要从环境变量获取
+        const CONFIG = {
+            googleClientId: 'YOUR_GOOGLE_CLIENT_ID', // 需要替换为实际的Client ID
+            appleClientId: 'YOUR_APPLE_CLIENT_ID',   // 需要替换为实际的Client ID
+            authServiceUrl: window.location.origin
+        };
+
+        // ==================== Google 登录 ====================
+        
+        // Google 登录初始化
+        function initializeGoogleSignIn() {
+            if (typeof google !== 'undefined' && google.accounts) {
+                google.accounts.id.initialize({
+                    client_id: CONFIG.googleClientId,
+                    callback: handleGoogleCredentialResponse,
+                    auto_select: false,
+                    cancel_on_tap_outside: true
+                });
+            }
+        }
+
+        // Google 登录回调
+        function handleGoogleCredentialResponse(response) {
+            console.log('Google登录响应:', response);
+            
+            if (response.credential) {
+                sendGoogleTokenToServer(response.credential);
+            } else {
+                showError('Google登录失败：未获取到凭证');
+            }
+        }
+
+        // 发送Google Token到服务器
+        async function sendGoogleTokenToServer(idToken) {
+            try {
+                showLoading('googleLoginBtn', true);
+                
+                const response = await fetch(`${CONFIG.authServiceUrl}/auth/oauth/google`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include', // 包含cookies
+                    body: JSON.stringify({ idToken })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    handleOAuthSuccess(result.data, 'Google');
+                } else {
+                    showError(result.message || 'Google登录失败');
+                }
+            } catch (error) {
+                console.error('Google登录错误:', error);
+                showError('Google登录失败，请重试');
+            } finally {
+                showLoading('googleLoginBtn', false);
+            }
+        }
+
+        // Google 登录按钮点击事件
+        document.getElementById('googleLoginBtn').addEventListener('click', function() {
+            if (typeof google !== 'undefined' && google.accounts) {
+                google.accounts.id.prompt((notification) => {
+                    if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+                        console.log('Google登录提示被跳过或未显示');
+                        showError('请允许弹出窗口以完成Google登录');
+                    }
+                });
+            } else {
+                showError('Google登录服务未加载，请刷新页面重试');
+            }
+        });
+
+        // ==================== Apple 登录 ====================
+        
+        // Apple 登录初始化
+        function initializeAppleSignIn() {
+            if (typeof AppleID !== 'undefined') {
+                AppleID.auth.init({
+                    clientId: CONFIG.appleClientId,
+                    scope: 'name email',
+                    redirectURI: `${CONFIG.authServiceUrl}/auth/oauth/apple/callback`,
+                    state: 'apple-signin',
+                    usePopup: true
+                });
+            }
+        }
+
+        // Apple 登录按钮点击事件
+        document.getElementById('appleLoginBtn').addEventListener('click', async function() {
+            try {
+                showLoading('appleLoginBtn', true);
+                
+                if (typeof AppleID === 'undefined') {
+                    throw new Error('Apple登录服务未加载');
+                }
+
+                const data = await AppleID.auth.signIn();
+                console.log('Apple登录响应:', data);
+                
+                if (data.authorization && data.authorization.id_token) {
+                    await sendAppleTokenToServer(data.authorization.id_token, data.user);
+                } else {
+                    throw new Error('未获取到Apple登录凭证');
+                }
+                
+            } catch (error) {
+                console.error('Apple登录错误:', error);
+                if (error.error === 'popup_closed_by_user') {
+                    showError('登录已取消');
+                } else {
+                    showError('Apple登录失败：' + (error.message || '未知错误'));
+                }
+            } finally {
+                showLoading('appleLoginBtn', false);
+            }
+        });
+
+        // 发送Apple Token到服务器
+        async function sendAppleTokenToServer(idToken, userInfo) {
+            try {
+                const response = await fetch(`${CONFIG.authServiceUrl}/auth/oauth/apple`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include', // 包含cookies
+                    body: JSON.stringify({ 
+                        idToken,
+                        user: userInfo 
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    handleOAuthSuccess(result.data, 'Apple');
+                } else {
+                    showError(result.message || 'Apple登录失败');
+                }
+            } catch (error) {
+                console.error('Apple登录服务器错误:', error);
+                showError('Apple登录失败，请重试');
+            }
+        }
+
+        // ==================== 通用函数 ====================
+        
+        // OAuth 登录成功处理
+        function handleOAuthSuccess(result, provider) {
+            showSuccess(`${provider} 登录成功！正在跳转...`);
+            
+            // 延迟跳转，让用户看到成功信息
+            setTimeout(() => {
+                window.location.href = result.redirectUrl || `http://localhost:5002`;
+            }, 1500);
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            successDiv.style.display = 'none';
+        }
+
+        // 显示成功信息
+        function showSuccess(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            errorDiv.style.display = 'none';
+        }
+
+        // 隐藏消息
+        function hideMessages() {
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        // 设置按钮加载状态
+        function showLoading(btnId, loading) {
+            const btn = document.getElementById(btnId);
+            const originalText = btn.innerHTML;
+            
+            if (loading) {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>登录中...';
+                btn.setAttribute('data-original-text', originalText);
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = btn.getAttribute('data-original-text') || originalText;
+            }
+        }
+
+        // ==================== 页面初始化 ====================
+        
+        // 页面加载完成后初始化
+        window.addEventListener('load', function() {
+            // 延迟初始化，确保SDK加载完成
+            setTimeout(() => {
+                initializeGoogleSignIn();
+                initializeAppleSignIn();
+            }, 1000);
+        });
+
+        // Google SDK 加载完成回调
+        window.onGoogleLibraryLoad = function() {
+            console.log('Google SDK 加载完成');
+            initializeGoogleSignIn();
+        };
+    </script>
+</body>
+</html>

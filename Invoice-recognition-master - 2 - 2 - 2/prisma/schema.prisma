@@ -1,0 +1,150 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String?  // 加密后的密码，可选（支持无密码登录）
+  name      String?  // 用户姓名
+  isActive  Boolean  @default(true) // 账户是否激活
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // OAuth 相关字段
+  googleId  String?  // Google OAuth ID
+  appleId   String?  // Apple OAuth ID
+  avatar    String?  // 用户头像URL
+  provider  String?  // 登录方式: "email", "google", "apple"
+  
+  // 用户设置
+  settings  UserSettings?
+  
+  // 邮箱验证码
+  emailCodes EmailCode[]
+  
+  // 密码重置令牌
+  passwordResets PasswordReset[]
+  
+  // 发票处理会话
+  sessions InvoiceSession[]
+  
+  @@map("users")
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique // 重置令牌
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  
+  @@map("password_resets")
+}
+
+model UserSettings {
+  id       String @id @default(cuid())
+  userId   String @unique
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // SMTP配置
+  smtpHost     String?
+  smtpPort     Int?
+  smtpUser     String?
+  smtpPassword String?
+  fromName     String?
+  
+  // AI配置
+  aiProvider String? // deepseek, doubao, qwen
+  aiApiKey   String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("user_settings")
+}
+
+model EmailCode {
+  id         String   @id @default(cuid())
+  email      String
+  code       String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  
+  user       User     @relation(fields: [email], references: [email], onDelete: Cascade)
+  
+  @@map("email_codes")
+}
+
+model InvoiceSession {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  status      String   @default("processing") // processing, completed, failed
+  totalFiles  Int      @default(0)
+  processedFiles Int   @default(0)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // 发票数据
+  invoices    Invoice[]
+  
+  @@map("invoice_sessions")
+}
+
+model Invoice {
+  id          String   @id @default(cuid())
+  sessionId   String
+  session     InvoiceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  
+  // 原始文件信息
+  originalFileName String
+  filePath         String?
+  
+  // 提取的发票信息
+  date            String?
+  expenseName     String?  // 费用名称
+  summary         String?  // 摘要
+  amount          Float?   // 金额
+  hasInvoice      String?  // 是否有发票: "有" | "无"
+  
+  // 处理状态
+  status          String   @default("pending") // pending, processing, completed, failed
+  errorMessage    String?
+  
+  // OCR和AI分析结果
+  ocrText         String?
+  aiAnalysis      Json?
+  
+  // 新增字段：语义分析和数据校验结果
+  semanticAnalysis Json?   // 语义分析结果
+  validationResult Json?   // 数据校验结果
+  confidence       Float?  // 置信度评分
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@map("invoices")
+}
+
+model SystemLog {
+  id        String   @id @default(cuid())
+  level     String   // info, warn, error
+  message   String
+  meta      Json?    // 额外的元数据
+  createdAt DateTime @default(now())
+  
+  @@map("system_logs")
+}

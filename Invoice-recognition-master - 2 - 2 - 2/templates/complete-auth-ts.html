@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录注册 - 发票识别系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <!-- Apple Sign In -->
+    <script src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/zh_CN/appleid.auth.js" async defer></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .auth-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .auth-header h2 {
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .tab-buttons {
+            display: flex;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #e9ecef;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .form-control {
+            border-radius: 12px;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .btn-auth {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .btn-auth:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        .btn-auth:disabled {
+            transform: none;
+            opacity: 0.7;
+        }
+        .alert {
+            border-radius: 12px;
+            border: none;
+        }
+        .form-label {
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .oauth-buttons .btn {
+            border-radius: 12px;
+            padding: 12px 20px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .oauth-buttons .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .oauth-buttons .btn:disabled {
+            transform: none;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-header">
+            <h2>🧾 发票识别系统</h2>
+            <p class="text-muted">智能识别 · 自动分析 · 一键导出</p>
+        </div>
+
+        <!-- 标签页切换 -->
+        <div class="tab-buttons">
+            <button class="tab-btn active" onclick="switchTab('login')">密码登录</button>
+            <button class="tab-btn" onclick="switchTab('register')">邮箱注册</button>
+            <button class="tab-btn" onclick="switchTab('forgot')">忘记密码</button>
+        </div>
+
+        <div id="errorMessage" class="alert alert-danger" style="display: none;"></div>
+        <div id="successMessage" class="alert alert-success" style="display: none;"></div>
+
+        <!-- 密码登录 -->
+        <div id="loginTab" class="tab-content">
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label for="loginEmail" class="form-label">📧 邮箱地址</label>
+                    <input type="email" class="form-control" id="loginEmail" value="2217778082@qq.com" required>
+                </div>
+                <div class="mb-4">
+                    <label for="loginPassword" class="form-label">🔒 密码</label>
+                    <input type="password" class="form-control" id="loginPassword" value="test123456" required>
+                </div>
+                <button type="submit" class="btn btn-auth w-100" id="loginBtn">
+                    <span class="btn-text">🚀 登录系统</span>
+                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                </button>
+            </form>
+            
+            <!-- OAuth登录分割线 -->
+            <div class="text-center my-4">
+                <div style="position: relative;">
+                    <hr style="border-color: #e9ecef;">
+                    <span style="position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: white; padding: 0 15px; color: #6c757d; font-size: 14px;">或使用第三方登录</span>
+                </div>
+            </div>
+            
+            <!-- OAuth登录按钮 -->
+            <div class="oauth-buttons mb-3">
+                <button type="button" class="btn btn-outline-danger w-100 mb-2" id="googleLoginBtn" onclick="handleGoogleLogin()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" class="me-2">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    Google 登录
+                </button>
+                
+                <button type="button" class="btn btn-dark w-100" id="appleLoginBtn" onclick="handleAppleLogin()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="me-2">
+                        <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+                    </svg>
+                    Apple 登录
+                </button>
+            </div>
+            <div class="text-center mt-3">
+                <small class="text-muted">
+                    没有账号？<a href="#" onclick="switchTab('register')" class="text-decoration-none">立即注册</a>
+                    <br>
+                    <a href="#" onclick="switchTab('forgot')" class="text-decoration-none">忘记密码？</a>
+                </small>
+            </div>
+        </div>
+
+        <!-- 邮箱注册 -->
+        <div id="registerTab" class="tab-content" style="display: none;">
+
+            <!-- 步骤1: 输入邮箱 -->
+            <div id="emailStep">
+                <form id="emailForm">
+                    <div class="mb-3">
+                        <label for="registerEmail" class="form-label">📧 邮箱地址</label>
+                        <input type="email" class="form-control" id="registerEmail" placeholder="请输入您的邮箱" required>
+                    </div>
+                    <button type="submit" class="btn btn-auth w-100" id="sendCodeBtn">
+                        <span class="btn-text">📨 发送验证码</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 步骤2: 验证码 -->
+            <div id="codeStep" style="display: none;">
+                <div class="verification-info">
+                    <p class="mb-1">📧 验证码已发送至</p>
+                    <strong id="emailDisplay"></strong>
+                    <p class="mb-0 mt-1"><small class="text-muted">请检查您的邮箱（包括垃圾邮件文件夹）</small></p>
+                </div>
+                
+                <form id="codeForm">
+                    <div class="mb-3">
+                        <label for="verificationCode" class="form-label">🔢 验证码</label>
+                        <input type="text" class="form-control code-input" id="verificationCode" 
+                               placeholder="000000" maxlength="6" required>
+                    </div>
+                    <button type="submit" class="btn btn-auth w-100" id="verifyCodeBtn">
+                        <span class="btn-text">✅ 验证并继续</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <button class="btn btn-secondary-auth btn-sm" onclick="resendCode()">🔄 重新发送</button>
+                    <button class="btn btn-secondary-auth btn-sm ms-2" onclick="changeEmail()">✏️ 更换邮箱</button>
+                </div>
+            </div>
+
+            <!-- 步骤3: 设置密码 -->
+            <div id="passwordStep" style="display: none;">
+                <div class="verification-info">
+                    <p class="mb-1">🎉 邮箱验证成功！</p>
+                    <p class="mb-0"><small class="text-muted">请设置您的登录密码</small></p>
+                </div>
+                
+                <form id="passwordForm">
+                    <div class="mb-3">
+                        <label for="newPassword" class="form-label">🔒 设置密码</label>
+                        <input type="password" class="form-control" id="newPassword" 
+                               placeholder="请输入6位以上密码" minlength="6" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="confirmPassword" class="form-label">🔒 确认密码</label>
+                        <input type="password" class="form-control" id="confirmPassword" 
+                               placeholder="请再次输入密码" required>
+                    </div>
+                    <button type="submit" class="btn btn-auth w-100" id="setPasswordBtn">
+                        <span class="btn-text">🎯 完成注册</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="text-center mt-3">
+                <small class="text-muted">
+                    已有账号？<a href="#" onclick="switchTab('login')" class="text-decoration-none">立即登录</a>
+                </small>
+            </div>
+        </div>
+
+        <!-- 忘记密码 -->
+        <div id="forgotTab" class="tab-content" style="display: none;">
+
+            <!-- 步骤1: 输入邮箱 -->
+            <div id="forgotEmailStep">
+                <div class="text-center mb-3">
+                    <h5>🔐 重置密码</h5>
+                    <p class="text-muted">输入您的邮箱地址，我们将发送重置链接</p>
+                </div>
+                
+                <form id="forgotEmailForm">
+                    <div class="mb-3">
+                        <label for="forgotEmail" class="form-label">📧 邮箱地址</label>
+                        <input type="email" class="form-control" id="forgotEmail" placeholder="请输入注册邮箱" required>
+                    </div>
+                    <button type="submit" class="btn btn-auth w-100" id="sendResetBtn">
+                        <span class="btn-text">📨 发送重置链接</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status"></span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 步骤2: 发送成功 -->
+            <div id="forgotSuccessStep" style="display: none;">
+                <div class="verification-info">
+                    <div class="text-center">
+                        <div style="font-size: 48px; margin-bottom: 15px;">✅</div>
+                        <h5>重置链接已发送</h5>
+                        <p class="mb-1">重置链接已发送至</p>
+                        <strong id="forgotEmailDisplay"></strong>
+                        <p class="mb-0 mt-2"><small class="text-muted">请检查您的邮箱（包括垃圾邮件文件夹）</small></p>
+                        <p class="mb-0 mt-1"><small class="text-muted">链接有效期为30分钟</small></p>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <button class="btn btn-secondary-auth btn-sm" onclick="resendResetLink()">🔄 重新发送</button>
+                    <button class="btn btn-secondary-auth btn-sm ms-2" onclick="changeForgotEmail()">✏️ 更换邮箱</button>
+                </div>
+            </div>
+
+            <div class="text-center mt-3">
+                <small class="text-muted">
+                    记起密码了？<a href="#" onclick="switchTab('login')" class="text-decoration-none">立即登录</a>
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 完整的认证系统JavaScript代码 -->
+    <script>
+        // 全局变量
+        let currentEmail = '';
+        let verificationToken = '';
+        
+        // 工具函数
+        function log(message, type = 'info') {
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            if (errorDiv && successDiv) {
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+                successDiv.style.display = 'none';
+            }
+            log(message, 'error');
+        }
+        
+        function showSuccess(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            if (errorDiv && successDiv) {
+                successDiv.textContent = message;
+                successDiv.style.display = 'block';
+                errorDiv.style.display = 'none';
+            }
+            log(message, 'success');
+        }
+        
+        function hideMessages() {
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            if (errorDiv && successDiv) {
+                errorDiv.style.display = 'none';
+                successDiv.style.display = 'none';
+            }
+        }
+        
+        function setLoading(btnId, loading) {
+            const btn = document.getElementById(btnId);
+            if (!btn) {
+                log(`找不到按钮: ${btnId}`, 'error');
+                return;
+            }
+            const spinner = btn.querySelector('.spinner-border');
+            if (loading) {
+                btn.disabled = true;
+                if (spinner) {
+                    spinner.classList.remove('d-none');
+                }
+            } else {
+                btn.disabled = false;
+                if (spinner) {
+                    spinner.classList.add('d-none');
+                }
+            }
+        }
+        
+        // 标签页切换
+        function switchTab(tab) {
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            tabContents.forEach(content => content.style.display = 'none');
+            
+            if (tab === 'login') {
+                const loginBtn = document.querySelector('[onclick="switchTab(\'login\')"]');
+                const loginTab = document.getElementById('loginTab');
+                if (loginBtn && loginTab) {
+                    loginBtn.classList.add('active');
+                    loginTab.style.display = 'block';
+                }
+            } else if (tab === 'register') {
+                const registerBtn = document.querySelector('[onclick="switchTab(\'register\')"]');
+                const registerTab = document.getElementById('registerTab');
+                if (registerBtn && registerTab) {
+                    registerBtn.classList.add('active');
+                    registerTab.style.display = 'block';
+                    resetRegisterSteps();
+                }
+            } else if (tab === 'forgot') {
+                const forgotBtn = document.querySelector('[onclick="switchTab(\'forgot\')"]');
+                const forgotTab = document.getElementById('forgotTab');
+                if (forgotBtn && forgotTab) {
+                    forgotBtn.classList.add('active');
+                    forgotTab.style.display = 'block';
+                    resetForgotSteps();
+                }
+            }
+            
+            hideMessages();
+        }
+        
+        // 重置注册步骤
+        function resetRegisterSteps() {
+            const emailStep = document.getElementById('emailStep');
+            const codeStep = document.getElementById('codeStep');
+            const passwordStep = document.getElementById('passwordStep');
+            
+            if (emailStep && codeStep && passwordStep) {
+                emailStep.style.display = 'block';
+                codeStep.style.display = 'none';
+                passwordStep.style.display = 'none';
+            }
+        }
+        
+        // 重置忘记密码步骤
+        function resetForgotSteps() {
+            const forgotEmailStep = document.getElementById('forgotEmailStep');
+            const forgotSuccessStep = document.getElementById('forgotSuccessStep');
+            
+            if (forgotEmailStep && forgotSuccessStep) {
+                forgotEmailStep.style.display = 'block';
+                forgotSuccessStep.style.display = 'none';
+            }
+        }
+        
+        // 登录处理函数
+        async function handleLogin(event) {
+            event.preventDefault();
+            log('=== 开始登录流程 ===', 'info');
+            
+            const emailInput = document.getElementById('loginEmail');
+            const passwordInput = document.getElementById('loginPassword');
+            
+            if (!emailInput || !passwordInput) {
+                showError('找不到登录表单元素');
+                return;
+            }
+            
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            
+            log(`邮箱: ${email}`, 'info');
+            log(`密码长度: ${password.length}`, 'info');
+            
+            if (!email || !password) {
+                showError('请输入邮箱和密码');
+                return;
+            }
+            
+            setLoading('loginBtn', true);
+            hideMessages();
+            showSuccess('正在登录...');
+            
+            try {
+                const requestData = { email, password };
+                log(`请求数据: ${JSON.stringify(requestData)}`, 'info');
+                
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(requestData)
+                });
+                
+                log(`响应状态: ${response.status} ${response.statusText}`, response.ok ? 'success' : 'error');
+                
+                const data = await response.json();
+                log(`响应数据: ${JSON.stringify(data, null, 2)}`, 'info');
+                
+                if (response.ok && data.success && data.token) {
+                    showSuccess('✅ 登录成功！正在跳转...');
+                    
+                    if (data.user) {
+                        log(`用户信息: ${JSON.stringify(data.user)}`, 'success');
+                    }
+                    
+                    setTimeout(() => {
+                        const redirectUrl = `http://localhost:5002/auth/callback?token=${encodeURIComponent(data.token)}`;
+                        log(`跳转到: ${redirectUrl}`, 'info');
+                        window.location.href = redirectUrl;
+                    }, 1500);
+                } else {
+                    const errorMsg = '❌ ' + (data.message || data.error || '登录失败');
+                    showError(errorMsg);
+                }
+            } catch (error) {
+                const errorMsg = '❌ 网络错误，请重试: ' + error.message;
+                showError(errorMsg);
+                log(`请求异常: ${error.message}`, 'error');
+            } finally {
+                setLoading('loginBtn', false);
+                log('=== 登录流程结束 ===', 'info');
+            }
+        }
+        
+        // 邮箱注册 - 发送验证码
+        async function handleSendCode(event) {
+            event.preventDefault();
+            
+            const emailInput = document.getElementById('registerEmail');
+            if (!emailInput) {
+                showError('找不到邮箱输入框');
+                return;
+            }
+            
+            const email = emailInput.value.trim();
+            if (!email) {
+                showError('请输入邮箱地址');
+                return;
+            }
+            
+            setLoading('sendCodeBtn', true);
+            hideMessages();
+            showSuccess('正在发送验证码...');
+            
+            try {
+                const response = await fetch('/auth/send-verification', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    currentEmail = email;
+                    showSuccess('✅ 验证码已发送，请查收邮件');
+                    
+                    // 显示验证码步骤
+                    document.getElementById('emailStep').style.display = 'none';
+                    document.getElementById('codeStep').style.display = 'block';
+                    document.getElementById('emailDisplay').textContent = email;
+                } else {
+                    showError(data.message || '发送验证码失败');
+                }
+            } catch (error) {
+                showError('网络错误，请重试: ' + error.message);
+            } finally {
+                setLoading('sendCodeBtn', false);
+            }
+        }
+        
+        // 验证邮箱验证码
+        async function handleVerifyCode(event) {
+            event.preventDefault();
+            
+            const codeInput = document.getElementById('verificationCode');
+            if (!codeInput) {
+                showError('找不到验证码输入框');
+                return;
+            }
+            
+            const code = codeInput.value.trim();
+            if (!code) {
+                showError('请输入验证码');
+                return;
+            }
+            
+            setLoading('verifyCodeBtn', true);
+            hideMessages();
+            showSuccess('正在验证...');
+            
+            try {
+                const response = await fetch('/auth/verify-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ email: currentEmail, code })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    verificationToken = data.token;
+                    showSuccess('✅ 邮箱验证成功！');
+                    
+                    // 显示设置密码步骤
+                    document.getElementById('codeStep').style.display = 'none';
+                    document.getElementById('passwordStep').style.display = 'block';
+                } else {
+                    showError(data.message || '验证码错误');
+                }
+            } catch (error) {
+                showError('网络错误，请重试: ' + error.message);
+            } finally {
+                setLoading('verifyCodeBtn', false);
+            }
+        }
+        
+        // 设置密码完成注册
+        async function handleSetPassword(event) {
+            event.preventDefault();
+            
+            const passwordInput = document.getElementById('newPassword');
+            const confirmInput = document.getElementById('confirmPassword');
+            
+            if (!passwordInput || !confirmInput) {
+                showError('找不到密码输入框');
+                return;
+            }
+            
+            const password = passwordInput.value;
+            const confirmPassword = confirmInput.value;
+            
+            if (!password || !confirmPassword) {
+                showError('请输入密码');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showError('两次输入的密码不一致');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showError('密码长度至少6位');
+                return;
+            }
+            
+            setLoading('setPasswordBtn', true);
+            hideMessages();
+            showSuccess('正在完成注册...');
+            
+            try {
+                const response = await fetch('/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ 
+                        email: currentEmail, 
+                        password,
+                        verificationToken 
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    showSuccess('🎉 注册成功！正在跳转到登录页面...');
+                    
+                    setTimeout(() => {
+                        switchTab('login');
+                        document.getElementById('loginEmail').value = currentEmail;
+                    }, 2000);
+                } else {
+                    showError(data.message || '注册失败');
+                }
+            } catch (error) {
+                showError('网络错误，请重试: ' + error.message);
+            } finally {
+                setLoading('setPasswordBtn', false);
+            }
+        }
+        
+        // 忘记密码
+        async function handleForgotPassword(event) {
+            event.preventDefault();
+            
+            const emailInput = document.getElementById('forgotEmail');
+            if (!emailInput) {
+                showError('找不到邮箱输入框');
+                return;
+            }
+            
+            const email = emailInput.value.trim();
+            if (!email) {
+                showError('请输入邮箱地址');
+                return;
+            }
+            
+            setLoading('sendResetBtn', true);
+            hideMessages();
+            showSuccess('正在发送重置链接...');
+            
+            try {
+                const response = await fetch('/auth/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    showSuccess('✅ 重置链接已发送，请查收邮件');
+                    
+                    // 显示成功步骤
+                    document.getElementById('forgotEmailStep').style.display = 'none';
+                    document.getElementById('forgotSuccessStep').style.display = 'block';
+                    document.getElementById('forgotEmailDisplay').textContent = email;
+                } else {
+                    showError(data.message || '发送重置链接失败');
+                }
+            } catch (error) {
+                showError('网络错误，请重试: ' + error.message);
+            } finally {
+                setLoading('sendResetBtn', false);
+            }
+        }
+        
+        // 重新发送验证码
+        function resendCode() {
+            if (currentEmail) {
+                const emailInput = document.getElementById('registerEmail');
+                if (emailInput) {
+                    emailInput.value = currentEmail;
+                }
+                const event = { preventDefault: () => {} };
+                handleSendCode(event);
+            }
+        }
+        
+        // 更换邮箱
+        function changeEmail() {
+            document.getElementById('codeStep').style.display = 'none';
+            document.getElementById('emailStep').style.display = 'block';
+            currentEmail = '';
+        }
+        
+        // 重新发送重置链接
+        function resendResetLink() {
+            const emailInput = document.getElementById('forgotEmail');
+            if (emailInput) {
+                const event = { preventDefault: () => {} };
+                handleForgotPassword(event);
+            }
+        }
+        
+        // 更换忘记密码邮箱
+        function changeForgotEmail() {
+            document.getElementById('forgotSuccessStep').style.display = 'none';
+            document.getElementById('forgotEmailStep').style.display = 'block';
+        }
+        
+        // Google登录处理
+        async function handleGoogleLogin() {
+            log('Google登录按钮被点击', 'info');
+            
+            const btn = document.getElementById('googleLoginBtn');
+            if (!btn) return;
+            
+            const originalText = btn.innerHTML;
+            
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Google 登录中...';
+                
+                showSuccess('正在初始化Google登录...');
+                
+                // 检查Google SDK是否加载
+                if (typeof window.google === 'undefined' || !window.google.accounts) {
+                    // 如果SDK未加载，尝试等待加载
+                    let retryCount = 0;
+                    const maxRetries = 10;
+                    
+                    while (retryCount < maxRetries) {
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                        if (typeof window.google !== 'undefined' && window.google.accounts) {
+                            break;
+                        }
+                        retryCount++;
+                    }
+                    
+                    if (typeof window.google === 'undefined' || !window.google.accounts) {
+                        throw new Error('Google登录服务未加载，请刷新页面重试');
+                    }
+                }
+                
+                // 初始化Google登录
+                window.google.accounts.id.initialize({
+                    client_id: '589951783868-hgtoelo0r574vp71ut7t2kjbe06th5l3.apps.googleusercontent.com',
+                    callback: handleGoogleCredentialResponse,
+                    auto_select: false,
+                    cancel_on_tap_outside: false,
+                    use_fedcm_for_prompt: false
+                });
+                
+                // 尝试使用renderButton方式
+                const googleBtnContainer = document.createElement('div');
+                googleBtnContainer.style.display = 'none';
+                document.body.appendChild(googleBtnContainer);
+                
+                window.google.accounts.id.renderButton(googleBtnContainer, {
+                    theme: 'outline',
+                    size: 'large'
+                });
+                
+                // 模拟点击Google按钮
+                setTimeout(() => {
+                    const googleBtn = googleBtnContainer.querySelector('div[role="button"]');
+                    if (googleBtn) {
+                        googleBtn.click();
+                    } else {
+                        // 如果renderButton失败，使用prompt
+                        window.google.accounts.id.prompt((notification) => {
+                            log(`Google登录提示状态: ${JSON.stringify(notification)}`, 'info');
+                            if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+                                showError('Google登录被阻止，请检查弹出窗口设置');
+                            }
+                            btn.disabled = false;
+                            btn.innerHTML = originalText;
+                        });
+                    }
+                }, 100);
+                
+            } catch (error) {
+                log(`Google 登录错误: ${error.message}`, 'error');
+                showError('Google 登录失败：' + error.message);
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+        
+        // Google登录回调
+        async function handleGoogleCredentialResponse(response) {
+            log(`Google登录响应: ${JSON.stringify(response)}`, 'info');
+            try {
+                if (!response.credential) {
+                    throw new Error('未获取到Google登录凭证');
+                }
+                
+                // 发送到后端验证
+                const result = await fetch('/auth/oauth/google', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ idToken: response.credential })
+                });
+                
+                const data = await result.json();
+                
+                if (data.success) {
+                    handleOAuthSuccess(data.data, 'Google');
+                } else {
+                    showError(data.message || 'Google 登录失败');
+                }
+            } catch (error) {
+                log(`Google 登录处理错误: ${error.message}`, 'error');
+                showError('Google 登录失败，请重试');
+            }
+        }
+        
+        // OAuth登录成功处理
+        function handleOAuthSuccess(result, provider) {
+            showSuccess(`${provider} 登录成功！正在跳转...`);
+            setTimeout(() => {
+                // 使用和密码登录相同的跳转方式
+                if (result.token) {
+                    const redirectUrl = `http://localhost:5002/auth/callback?token=${encodeURIComponent(result.token)}`;
+                    log(`${provider}登录跳转到: ${redirectUrl}`, 'info');
+                    window.location.href = redirectUrl;
+                } else {
+                    const redirectUrl = result.redirectUrl || `http://localhost:5002`;
+                    log(`${provider}登录跳转到: ${redirectUrl}`, 'info');
+                    window.location.href = redirectUrl;
+                }
+            }, 1500);
+        }
+        
+        // Apple登录处理（占位符）
+        function handleAppleLogin() {
+            showError('Apple登录功能暂未实现');
+        }
+        
+        // 页面加载完成后绑定事件
+        document.addEventListener('DOMContentLoaded', function() {
+            log('页面加载完成，绑定事件...', 'success');
+            
+            // 绑定登录表单
+            const loginForm = document.getElementById('loginForm');
+            if (loginForm) {
+                loginForm.addEventListener('submit', handleLogin);
+                log('登录表单事件已绑定', 'success');
+            }
+            
+            // 绑定注册表单
+            const emailForm = document.getElementById('emailForm');
+            if (emailForm) {
+                emailForm.addEventListener('submit', handleSendCode);
+                log('邮箱表单事件已绑定', 'success');
+            }
+            
+            const codeForm = document.getElementById('codeForm');
+            if (codeForm) {
+                codeForm.addEventListener('submit', handleVerifyCode);
+                log('验证码表单事件已绑定', 'success');
+            }
+            
+            const passwordForm = document.getElementById('passwordForm');
+            if (passwordForm) {
+                passwordForm.addEventListener('submit', handleSetPassword);
+                log('密码表单事件已绑定', 'success');
+            }
+            
+            // 绑定忘记密码表单
+            const forgotEmailForm = document.getElementById('forgotEmailForm');
+            if (forgotEmailForm) {
+                forgotEmailForm.addEventListener('submit', handleForgotPassword);
+                log('忘记密码表单事件已绑定', 'success');
+            }
+            
+            log('所有事件绑定完成', 'success');
+            
+            // 预加载Google SDK
+            setTimeout(() => {
+                if (typeof window.google !== 'undefined' && window.google.accounts) {
+                    log('Google SDK 已加载', 'success');
+                    // 预初始化Google登录
+                    try {
+                        window.google.accounts.id.initialize({
+                            client_id: '589951783868-hgtoelo0r574vp71ut7t2kjbe06th5l3.apps.googleusercontent.com',
+                            callback: handleGoogleCredentialResponse,
+                            auto_select: false
+                        });
+                        log('Google登录已预初始化', 'success');
+                    } catch (error) {
+                        log('Google登录预初始化失败: ' + error.message, 'error');
+                    }
+                } else {
+                    log('Google SDK 未加载', 'error');
+                }
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
